@@ -1,16 +1,16 @@
 // src/components/product/LimitBar.tsx
 
-import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from "react";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
   withSpring,
-} from 'react-native-reanimated';
-import { Colors } from '../../constants/colors';
-import { Typography } from '../../constants/typography';
-import { Layout } from '../../constants/layout';
-import { MAX_PRODUCTS } from '../../types';
+} from "react-native-reanimated";
+import { Colors } from "../../constants/colors";
+import { Typography } from "../../constants/typography";
+import { Layout } from "../../constants/layout";
+import { MAX_PRODUCTS } from "../../types";
 
 interface LimitBarProps {
   count: number;
@@ -30,15 +30,23 @@ function getFillColor(count: number): string {
 
 export function LimitBar({ count }: LimitBarProps) {
   const fillWidth = useSharedValue(0);
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const handleTrackLayout = (e: LayoutChangeEvent) => {
+    setTrackWidth(e.nativeEvent.layout.width);
+  };
 
   useEffect(() => {
-    const target = (count / MAX_PRODUCTS) * 100;
+    if (trackWidth === 0) return;
+    const target = (count / MAX_PRODUCTS) * trackWidth;
     fillWidth.value = withSpring(target, { stiffness: 180, damping: 20 });
-  }, [count, fillWidth]);
+  }, [count, trackWidth, fillWidth]);
 
+  // Use numeric width in pixels — no template literals on UI thread
+  const fillColor = getFillColor(count);
   const fillStyle = useAnimatedStyle(() => ({
-    width: `${fillWidth.value}%` as `${number}%`,
-    backgroundColor: getFillColor(count),
+    width: fillWidth.value,
+    backgroundColor: fillColor,
   }));
 
   const remaining = MAX_PRODUCTS - count;
@@ -54,14 +62,14 @@ export function LimitBar({ count }: LimitBarProps) {
       </View>
 
       {/* Progress track */}
-      <View style={styles.track}>
+      <View style={styles.track} onLayout={handleTrackLayout}>
         <Animated.View style={[styles.fill, fillStyle]} />
       </View>
 
       {/* Bottom status text */}
       {count < MAX_PRODUCTS ? (
         <Text style={styles.statusText}>
-          {`Add up to ${remaining} more product${remaining !== 1 ? 's' : ''}`}
+          {`Add up to ${remaining} more product${remaining !== 1 ? "s" : ""}`}
         </Text>
       ) : (
         <Text style={[styles.statusText, styles.limitText]}>
@@ -83,9 +91,9 @@ const styles = StyleSheet.create({
     marginBottom: Layout.space12,
   },
   topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Layout.space10,
   },
   label: {
@@ -102,11 +110,11 @@ const styles = StyleSheet.create({
     height: 6,
     backgroundColor: Colors.bgOverlay,
     borderRadius: Layout.radius4,
-    overflow: 'hidden',
+    overflow: "hidden",
     marginBottom: Layout.space8,
   },
   fill: {
-    height: '100%',
+    height: "100%",
     borderRadius: Layout.radius4,
   },
   statusText: {
