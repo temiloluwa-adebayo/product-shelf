@@ -1,31 +1,36 @@
 // src/types/index.ts
 
 export interface Product {
-  id: string;           // Unique ID — generated with Math.random + Date.now
-  name: string;         // Product name — required, max 60 chars
-  price: number;        // Price in Naira — stored as number
-  imageUri: string;     // Local file URI from expo-image-picker
-  createdAt: number;    // Unix timestamp (Date.now())
+  id: string;
+  name: string;
+  price: number;
+  imageUri: string;
+  createdAt: number;
 }
 
 export interface ProductState {
   products: Product[];
-  isLoading: boolean;   // True while loading from AsyncStorage on app start
+  isLoading: boolean;
 }
 
 export type ProductAction =
-  | { type: 'LOAD_PRODUCTS'; payload: Product[] }
-  | { type: 'ADD_PRODUCT'; payload: Product }
-  | { type: 'DELETE_PRODUCT'; payload: string }  // payload = product id
-  | { type: 'SET_LOADING'; payload: boolean };
+  | { type: "LOAD_PRODUCTS"; payload: Product[] }
+  | { type: "ADD_PRODUCT"; payload: Product }
+  | { type: "EDIT_PRODUCT"; payload: Product }
+  | { type: "DELETE_PRODUCT"; payload: string }
+  | { type: "SET_LOADING"; payload: boolean };
 
 export interface ProductContextValue {
   state: ProductState;
   dispatch: React.Dispatch<ProductAction>;
-  addProduct: (data: Omit<Product, 'id' | 'createdAt'>) => Promise<void>;
+  addProduct: (data: Omit<Product, "id" | "createdAt">) => Promise<void>;
+  editProduct: (
+    id: string,
+    data: Omit<Product, "id" | "createdAt">,
+  ) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
-  canAddMore: boolean;   // true when products.length < MAX_PRODUCTS
-  isAtLimit: boolean;    // true when products.length === MAX_PRODUCTS
+  canAddMore: boolean;
+  isAtLimit: boolean;
 }
 
 export interface FormErrors {

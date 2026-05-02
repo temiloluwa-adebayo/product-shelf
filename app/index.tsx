@@ -1,5 +1,4 @@
 // app/index.tsx
-// Home screen — the primary view of ProductShelf.
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { StyleSheet, Text, View, Pressable } from "react-native";
@@ -24,7 +23,7 @@ import { scheduleProductLimitNotification } from "../src/hooks/useNotifications"
 import { Colors } from "../src/constants/colors";
 import { Typography } from "../src/constants/typography";
 import { Layout } from "../src/constants/layout";
-import { MAX_PRODUCTS } from "../src/types";
+import { MAX_PRODUCTS, type Product } from "../src/types";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -34,33 +33,26 @@ export default function HomeScreen() {
   const count = state.products.length;
 
   const [showLimitBanner, setShowLimitBanner] = useState(false);
-
-  // Tracks previous count to fire notification only on transition to 5
   const prevCountRef = useRef(count);
 
   useEffect(() => {
     const prev = prevCountRef.current;
     const current = count;
-
     if (prev < MAX_PRODUCTS && current === MAX_PRODUCTS) {
       scheduleProductLimitNotification();
       setShowLimitBanner(true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     }
-
     prevCountRef.current = current;
   }, [count]);
 
-  // Auto-dismiss banner after 3.5s, cleaned up on unmount
   useEffect(() => {
     if (!showLimitBanner) return;
     const timer = setTimeout(() => setShowLimitBanner(false), 3500);
     return () => clearTimeout(timer);
   }, [showLimitBanner]);
 
-  // Pulse animation on add button when no products exist
   const pulseScale = useSharedValue(1);
-
   useEffect(() => {
     if (count === 0) {
       pulseScale.value = withRepeat(
@@ -90,15 +82,20 @@ export default function HomeScreen() {
     [deleteProduct],
   );
 
+  const handleEdit = useCallback(
+    (product: Product) => {
+      router.push({ pathname: "/add-product", params: { id: product.id } });
+    },
+    [router],
+  );
+
   return (
     <SafeScreen>
-      {/* In-app limit banner — slides in from top */}
       <LimitBanner
         visible={showLimitBanner}
         onDismiss={() => setShowLimitBanner(false)}
       />
 
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Text style={styles.appTitle}>ProductShelf</Text>
@@ -113,13 +110,14 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      {/* Limit bar */}
       <LimitBar count={count} />
 
-      {/* Product list */}
-      <ProductList products={state.products} onDelete={handleDelete} />
+      <ProductList
+        products={state.products}
+        onDelete={handleDelete}
+        onEdit={handleEdit}
+      />
 
-      {/* Fixed bottom add button */}
       <View style={styles.bottomBar}>
         {canAddMore ? (
           <Animated.View style={[styles.addButtonWrapper, pulseStyle]}>
@@ -166,9 +164,7 @@ const styles = StyleSheet.create({
     paddingBottom: Layout.space16,
     minHeight: Layout.headerHeight,
   },
-  headerLeft: {
-    flex: 1,
-  },
+  headerLeft: { flex: 1 },
   appTitle: {
     fontFamily: Typography.fontBold,
     fontSize: Typography.size24,
@@ -202,9 +198,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.borderSubtle,
   },
-  addButtonWrapper: {
-    width: "100%",
-  },
+  addButtonWrapper: { width: "100%" },
   addButton: {
     height: Layout.buttonHeight,
     backgroundColor: Colors.accentPrimary,
@@ -226,9 +220,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0,
     elevation: 0,
   },
-  addIcon: {
-    marginRight: Layout.space8,
-  },
+  addIcon: { marginRight: Layout.space8 },
   addButtonLabel: {
     fontFamily: Typography.fontSemiBold,
     fontSize: Typography.size15,
