@@ -1,7 +1,7 @@
 // src/components/product/ProductCard.tsx
 
 import React, { useCallback, useRef } from "react";
-import { StyleSheet, Text, View, Image, Pressable } from "react-native";
+import { StyleSheet, Text, View, Image } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -27,37 +27,31 @@ interface ProductCardProps {
 
 const ACTION_WIDTH = 80;
 
-function DeleteAction({ onPress }: { onPress: () => void }) {
+// Visual indicator shown while swiping right (edit direction)
+function EditAction() {
   return (
-    <Pressable
-      style={styles.deletePanel}
-      onPress={onPress}
-      accessibilityLabel="Delete product"
-    >
-      <MaterialCommunityIcons
-        name="trash-can-outline"
-        size={24}
-        color={Colors.danger}
-      />
-      <Text style={styles.deleteLabel}>Delete</Text>
-    </Pressable>
-  );
-}
-
-function EditAction({ onPress }: { onPress: () => void }) {
-  return (
-    <Pressable
-      style={styles.editPanel}
-      onPress={onPress}
-      accessibilityLabel="Edit product"
-    >
+    <View style={styles.editPanel}>
       <MaterialCommunityIcons
         name="pencil-outline"
-        size={24}
+        size={26}
         color={Colors.accentBright}
       />
       <Text style={styles.editLabel}>Edit</Text>
-    </Pressable>
+    </View>
+  );
+}
+
+// Visual indicator shown while swiping left (delete direction)
+function DeleteAction() {
+  return (
+    <View style={styles.deletePanel}>
+      <MaterialCommunityIcons
+        name="trash-can-outline"
+        size={26}
+        color={Colors.danger}
+      />
+      <Text style={styles.deleteLabel}>Delete</Text>
+    </View>
   );
 }
 
@@ -66,35 +60,41 @@ export function ProductCard({ product, onDelete, onEdit }: ProductCardProps) {
   const translateX = useSharedValue(0);
   const opacity = useSharedValue(1);
 
-  const handleDelete = useCallback(() => {
-    swipeableRef.current?.close();
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    translateX.value = withTiming(-400, { duration: 250 });
-    opacity.value = withTiming(0, { duration: 200 }, (finished) => {
+  // Animate card out then call onDelete
+  const animateAndDelete = useCallback(() => {
+    translateX.value = withTiming(-420, { duration: 260 });
+    opacity.value = withTiming(0, { duration: 220 }, (finished) => {
       if (finished) runOnJS(onDelete)(product.id);
     });
   }, [translateX, opacity, onDelete, product.id]);
 
-  const handleEdit = useCallback(() => {
-    swipeableRef.current?.close();
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    onEdit(product);
-  }, [onEdit, product]);
+  // onSwipeableOpen fires AUTOMATICALLY when the user swipes far enough
+  // and releases — no tap needed. direction = 'right' means swiped right
+  // (revealing left panel = edit). direction = 'left' means swiped left
+  // (revealing right panel = delete).
+  const handleSwipeOpen = useCallback(
+    (direction: "left" | "right") => {
+      if (direction === "right") {
+        // Swiped right → Edit
+        swipeableRef.current?.close();
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        onEdit(product);
+      } else {
+        // Swiped left → Delete
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        animateAndDelete();
+      }
+    },
+    [onEdit, product, animateAndDelete],
+  );
 
   const cardAnimStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
     opacity: opacity.value,
   }));
 
-  const renderRightActions = useCallback(
-    () => <DeleteAction onPress={handleDelete} />,
-    [handleDelete],
-  );
-
-  const renderLeftActions = useCallback(
-    () => <EditAction onPress={handleEdit} />,
-    [handleEdit],
-  );
+  const renderLeftActions = useCallback(() => <EditAction />, []);
+  const renderRightActions = useCallback(() => <DeleteAction />, []);
 
   return (
     <Animated.View
@@ -103,15 +103,17 @@ export function ProductCard({ product, onDelete, onEdit }: ProductCardProps) {
     >
       <Swipeable
         ref={swipeableRef}
-        renderRightActions={renderRightActions}
         renderLeftActions={renderLeftActions}
-        rightThreshold={ACTION_WIDTH}
-        leftThreshold={ACTION_WIDTH}
-        overshootRight={false}
+        renderRightActions={renderRightActions}
+        onSwipeableOpen={handleSwipeOpen}
+        leftThreshold={ACTION_WIDTH * 0.6}
+        rightThreshold={ACTION_WIDTH * 0.6}
         overshootLeft={false}
+        overshootRight={false}
         friction={2}
       >
         <View style={styles.card}>
+          {/* Product image */}
           <View style={styles.imageContainer}>
             {product.imageUri ? (
               <Image
@@ -130,6 +132,7 @@ export function ProductCard({ product, onDelete, onEdit }: ProductCardProps) {
             )}
           </View>
 
+          {/* Product info */}
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1} ellipsizeMode="tail">
               {product.name}
@@ -137,6 +140,7 @@ export function ProductCard({ product, onDelete, onEdit }: ProductCardProps) {
             <Text style={styles.date}>
               Added {formatRelativeTime(product.createdAt)}
             </Text>
+            {/* Gesture hint */}
             <View style={styles.hintRow}>
               <MaterialCommunityIcons
                 name="gesture-swipe-right"
@@ -154,6 +158,7 @@ export function ProductCard({ product, onDelete, onEdit }: ProductCardProps) {
             </View>
           </View>
 
+          {/* Price */}
           <Text style={styles.price}>{formatPrice(product.price)}</Text>
         </View>
       </Swipeable>
@@ -179,7 +184,9 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 4,
   },
-  imageContainer: { marginRight: Layout.space12 },
+  imageContainer: {
+    marginRight: Layout.space12,
+  },
   image: {
     width: 72,
     height: 72,
@@ -192,7 +199,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  info: { flex: 1, marginRight: Layout.space8 },
+  info: {
+    flex: 1,
+    marginRight: Layout.space8,
+  },
   name: {
     fontFamily: Typography.fontSemiBold,
     fontSize: Typography.size16,
@@ -205,7 +215,10 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: Layout.space4,
   },
-  hintRow: { flexDirection: "row", alignItems: "center" },
+  hintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
   hintText: {
     fontFamily: Typography.fontRegular,
     fontSize: 10,
@@ -222,30 +235,13 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     textAlign: "right",
   },
-  deletePanel: {
-    width: ACTION_WIDTH,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.dangerDim,
-    borderLeftWidth: 1,
-    borderLeftColor: Colors.danger,
-    borderTopRightRadius: Layout.radius20,
-    borderBottomRightRadius: Layout.radius20,
-    marginRight: Layout.space20,
-    marginBottom: Layout.space10,
-  },
-  deleteLabel: {
-    fontFamily: Typography.fontRegular,
-    fontSize: 11,
-    color: Colors.danger,
-    marginTop: Layout.space4,
-  },
+  // Edit panel — revealed on swipe RIGHT
   editPanel: {
     width: ACTION_WIDTH,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(124, 58, 237, 0.08)",
-    borderRightWidth: 1,
+    backgroundColor: "rgba(124, 58, 237, 0.12)",
+    borderRightWidth: 1.5,
     borderRightColor: Colors.accentPrimary,
     borderTopLeftRadius: Layout.radius20,
     borderBottomLeftRadius: Layout.radius20,
@@ -253,9 +249,28 @@ const styles = StyleSheet.create({
     marginBottom: Layout.space10,
   },
   editLabel: {
-    fontFamily: Typography.fontRegular,
+    fontFamily: Typography.fontMedium,
     fontSize: 11,
     color: Colors.accentBright,
+    marginTop: Layout.space4,
+  },
+  // Delete panel — revealed on swipe LEFT
+  deletePanel: {
+    width: ACTION_WIDTH,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.dangerDim,
+    borderLeftWidth: 1.5,
+    borderLeftColor: Colors.danger,
+    borderTopRightRadius: Layout.radius20,
+    borderBottomRightRadius: Layout.radius20,
+    marginRight: Layout.space20,
+    marginBottom: Layout.space10,
+  },
+  deleteLabel: {
+    fontFamily: Typography.fontMedium,
+    fontSize: 11,
+    color: Colors.danger,
     marginTop: Layout.space4,
   },
 });
