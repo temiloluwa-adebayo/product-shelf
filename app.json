@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "ProductShelf",
+    "slug": "productshelf",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A0A14"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.temiadebayo.productshelf",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "ProductShelf needs access to your photo library to add product images.",
+        "NSCameraUsageDescription": "ProductShelf needs access to your camera to capture product photos."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A0A14"
+      },
+      "package": "com.temiadebayo.productshelf",
+      "permissions": [
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "CAMERA",
+        "RECEIVE_BOOT_COMPLETED",
+        "SCHEDULE_EXACT_ALARM",
+        "VIBRATE"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#7C3AED",
+          "defaultChannel": "productshelf"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ProductShelf needs access to your photo library to add product images.",
+          "cameraPermission": "ProductShelf needs access to your camera to capture product photos."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "scheme": "productshelf"
+  }
+}
