@@ -26,12 +26,13 @@
       },
       "package": "com.temiadebayo.productshelf",
       "permissions": [
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "CAMERA",
-        "RECEIVE_BOOT_COMPLETED",
-        "SCHEDULE_EXACT_ALARM",
-        "VIBRATE"
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.CAMERA",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.VIBRATE",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "plugins": [
@@ -50,11 +51,20 @@
           "photosPermission": "ProductShelf needs access to your photo library to add product images.",
           "cameraPermission": "ProductShelf needs access to your camera to capture product photos."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
     },
-    "scheme": "productshelf"
+    "scheme": "productshelf",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "430549f8-ecbf-4251-bcd9-1c1a13ebac02"
+      }
+    }
   }
 }
